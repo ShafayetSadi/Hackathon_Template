@@ -1,0 +1,78 @@
+# ── Python ─────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+wheels/
+sdist/
+MANIFEST
+
+# ── Virtual environments ────────────────────────────────────────────────────────
+.venv/
+venv/
+env/
+.env/
+
+# ── Environment & secrets ───────────────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# ── Tool caches ─────────────────────────────────────────────────────────────────
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ty_cache/
+.cache/
+.tox/
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+
+# uv.lock is intentionally committed — do not add it here
+
+# ── Databases ───────────────────────────────────────────────────────────────────
+*.db
+*.sqlite
+*.sqlite3
+
+# ── Docker ──────────────────────────────────────────────────────────────────────
+postgres_data/
+
+# ── Alembic ─────────────────────────────────────────────────────────────────────
+# Migration scripts are intentionally committed — do not add versions/ here
+
+# ── Logs ────────────────────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── IDEs & editors ──────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# ── OS ──────────────────────────────────────────────────────────────────────────
+.DS_Store
+.AppleDouble
+.LSOverride
+desktop.ini
+Thumbs.db
+
+# ── Frontend (teams drop their own framework here) ──────────────────────────────
+frontend/node_modules/
+frontend/.next/
+frontend/.nuxt/
+frontend/dist/
+frontend/build/
+frontend/.svelte-kit/
+frontend/.output/

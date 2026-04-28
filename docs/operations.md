@@ -1,0 +1,193 @@
+# Operations
+
+This guide covers runtime behavior, environment variables, Docker operations, migrations, and common troubleshooting steps.
+
+## Runtime Model
+
+The application is designed to run through Docker Compose:
+
+- `postgres`
+- `auth-service`
+- `ai-agent-service`
+- `item-service`
+- `api-gateway`
+
+The public entrypoint is `api-gateway` on port `8000`. In production it is the only published HTTP service.
+
+## Start and Stop
+
+Build and start development:
+
+```bash
+docker compose -f docker-compose.dev.yml up --build
+```
+
+Build and start production:
+
+```bash
+docker compose -f docker-compose.prod.yml up --build
+```
+
+Stop and remove volumes:
+
+```bash
+docker compose -f docker-compose.dev.yml down -v
+```
+
+Check status:
+
+```bash
+docker compose ps
+```
+
+Stream logs:
+
+```bash
+docker compose logs -f
+```
+
+## Observability
+
+All services now emit structured JSON request logs. Each request gets:
+
+- `request_started`
+- `request_completed`
+- `request_failed` for unhandled exceptions
+
+The logging middleware also adds `X-Request-ID` to successful responses so request traces can be correlated across logs and clients.
+
+## Environment Variables
+
+Primary variables from `.env`:
+
+- `POSTGRES_USER`
+- `POSTGRES_PASSWORD`
+- `POSTGRES_DB`
+- `JWT_SECRET`
+- `JWT_ALGORITHM`
+- `ACCESS_TOKEN_EXPIRE_MINUTES`
+- `AUTH_SERVICE_URL`
+- `ITEM_SERVICE_URL`
+- `AI_AGENT_SERVICE_URL`
+
+Service-specific runtime variables also include:
+
+- `DATABASE_BACKEND`
+- `POSTGRES_HOST`
+- `POSTGRES_PORT`
+- `SQLITE_PATH`
+
+## Health Checks
+
+Docker Compose health checks are configured for:
+
+- `postgres` via `pg_isready`
+- `auth-service` via `GET /health`
+- `item-service` via `GET /health`
+- `ai-agent-service` via `GET /health`
+- `api-gateway` via `GET /health`
+
+The gateway waits for dependent services to report healthy before starting fully.
+
+## Database Operations
+
+### Current strategy
+
+The current scaffold uses Alembic revision files as the only schema source of truth. Service startup validates the migrated schema and fails loudly when required tables or columns are missing.
+
+### Manual migration commands
+
+Auth service:
+
+```bash
+make migrate-auth
+```
+
+Item service:
+
+```bash
+make migrate-items
+```
+
+## Docker Build Model
+
+Each service Dockerfile:
+
+- syncs dependencies from the root `uv.lock`
+- installs only production dependencies
+- sets `PYTHONPATH=/app`
+- starts the service with `uvicorn` or a shell bootstrap script
+
+This keeps local development and container builds aligned on one locked dependency graph.
+
+## Operational Checks Before Demo
+
+Run these checks before presenting:
+
+1. `uv sync`
+2. `make check`
+3. `docker compose -f docker-compose.dev.yml up --build`
+4. Verify `http://localhost:8000/docs`
+5. Register a user
+6. Create an item
+7. Call the AI chat endpoint
+
+## Common Issues
+
+### `uv` cache permission errors
+
+In restricted environments, use:
+
+```bash
+UV_CACHE_DIR=/tmp/uv-cache uv sync
+```
+
+You can apply the same pattern to `uv run` commands.
+
+### Gateway returns `401`
+
+Check:
+
+- the request includes `Authorization: Bearer <token>`
+- the token was issued by the current running stack
+- all services share the same `JWT_SECRET`
+
+### Gateway returns `502`
+
+This usually means an upstream service is down or returning a server error. Inspect:
+
+```bash
+docker compose logs -f auth-service
+docker compose logs -f item-service
+docker compose logs -f ai-agent-service
+```
+
+### Gateway returns `504`
+
+This means the upstream service did not respond before the proxy timeout. Check:
+
+- whether the downstream service is healthy
+- whether the route is blocked on a slow database or external API call
+- whether the request is waiting on an LLM or other network dependency
+
+### Auth or item service fails on startup
+
+Check:
+
+- PostgreSQL health status
+- database credentials in `.env`
+- whether the container can reach `postgres`
+
+### Type checking shows unresolved `app.*` imports
+
+Use the repo targets from `make typecheck`. They intentionally run `ty` per service because each service has its own import root and `ty.toml`.
+
+## Future Hardening Ideas
+
+After the hackathon, consider:
+
+- separate databases per service
+- dedicated migration job instead of startup bootstrapping
+- centralized metrics and tracing
+- secret management beyond `.env`
+- replacing the mock AI backend with a real provider abstraction
