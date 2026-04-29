@@ -19,7 +19,7 @@ The public entrypoint is `api-gateway` on port `8000`. In production it is the o
 Build and start development:
 
 ```bash
-docker compose -f docker-compose.dev.yml up --build
+docker compose -f docker-compose.yml up --build
 ```
 
 Build and start production:
@@ -31,7 +31,7 @@ docker compose -f docker-compose.prod.yml up --build
 Stop and remove volumes:
 
 ```bash
-docker compose -f docker-compose.dev.yml down -v
+docker compose -f docker-compose.yml down -v
 ```
 
 Check status:
@@ -103,11 +103,57 @@ Auth service:
 make migrate-auth
 ```
 
+Auth service autogenerate:
+
+```bash
+make revision-auth MSG=add_user_profile_fields
+```
+
+Auth service migration check:
+
+```bash
+make alembic-check-auth
+```
+
+Auth service rollback:
+
+```bash
+make downgrade-auth
+```
+
 Item service:
 
 ```bash
 make migrate-items
 ```
+
+Item service autogenerate:
+
+```bash
+make revision-items MSG=add_item_status
+```
+
+Item service migration check:
+
+```bash
+make alembic-check-items
+```
+
+Item service rollback:
+
+```bash
+make downgrade-items
+```
+
+Override the revision target when needed:
+
+```bash
+make downgrade-auth REV=base
+make downgrade-items REV=0001_create_items
+```
+
+Always review autogenerate output before running `make migrate-auth` or `make migrate-items`.
+If `alembic revision --autogenerate` fails with "Target database is not up to date", run the matching migrate target and `make alembic-check-auth` or `make alembic-check-items` before retrying.
 
 ## Docker Build Model
 
@@ -126,7 +172,7 @@ Run these checks before presenting:
 
 1. `uv sync`
 2. `make check`
-3. `docker compose -f docker-compose.dev.yml up --build`
+3. `docker compose -f docker-compose.yml up --build`
 4. Verify `http://localhost:8000/docs`
 5. Register a user
 6. Create an item

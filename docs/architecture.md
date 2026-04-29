@@ -68,7 +68,6 @@ This keeps repetitive plumbing consistent without coupling service internals.
 │   └── app_core/
 ├── scripts/
 ├── docker-compose.yml
-├── docker-compose.dev.yml
 ├── docker-compose.prod.yml
 ├── pyproject.toml
 └── uv.lock
@@ -201,7 +200,7 @@ Current schema ownership:
 ### Containerization
 
 - one Dockerfile per service
-- `docker-compose.dev.yml` for debug-friendly local work
+- `docker-compose.yml` for debug-friendly local work
 - `docker-compose.prod.yml` for gateway-only exposure
 - health checks for every container
 - service-to-service traffic over the Compose network

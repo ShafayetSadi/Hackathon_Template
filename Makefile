@@ -1,7 +1,11 @@
 UV_CACHE_DIR ?= /tmp/uv-cache
-COMPOSE ?= docker compose -f docker-compose.dev.yml
+COMPOSE ?= docker compose -f docker-compose.yml
+REV ?= -1
+MSG ?=
+ALEMBIC_AUTH := alembic -c /app/services/auth_service/alembic.ini
+ALEMBIC_ITEMS := alembic -c /app/services/item-service/alembic.ini
 
-.PHONY: up down logs build ps migrate-auth migrate-items migrate sync lock format lint typecheck test check add-service
+.PHONY: up down down-v logs build ps migrate-auth migrate-items migrate revision-auth revision-items alembic-check-auth alembic-check-items alembic-check downgrade-auth downgrade-items downgrade sync lock format lint typecheck test check add-service
 
 up:
 	$(COMPOSE) up
@@ -10,6 +14,9 @@ up-build:
 	$(COMPOSE) up --build
 
 down:
+	$(COMPOSE) down
+
+down-v:
 	$(COMPOSE) down -v
 
 logs:
@@ -22,12 +29,36 @@ ps:
 	$(COMPOSE) ps
 
 migrate-auth:
-	$(COMPOSE) exec auth-service alembic upgrade head
+	$(COMPOSE) exec auth-service $(ALEMBIC_AUTH) upgrade head
 
 migrate-items:
-	$(COMPOSE) exec item-service alembic upgrade head
+	$(COMPOSE) exec item-service $(ALEMBIC_ITEMS) upgrade head
 
 migrate: migrate-auth migrate-items
+
+revision-auth:
+	@test -n "$(MSG)" || (echo "Usage: make revision-auth MSG=create_users_table" && exit 1)
+	$(COMPOSE) exec auth-service $(ALEMBIC_AUTH) revision --autogenerate -m "$(MSG)"
+
+revision-items:
+	@test -n "$(MSG)" || (echo "Usage: make revision-items MSG=create_items_table" && exit 1)
+	$(COMPOSE) exec item-service $(ALEMBIC_ITEMS) revision --autogenerate -m "$(MSG)"
+
+alembic-check-auth:
+	$(COMPOSE) exec auth-service $(ALEMBIC_AUTH) check
+
+alembic-check-items:
+	$(COMPOSE) exec item-service $(ALEMBIC_ITEMS) check
+
+alembic-check: alembic-check-auth alembic-check-items
+
+downgrade-auth:
+	$(COMPOSE) exec auth-service $(ALEMBIC_AUTH) downgrade $(REV)
+
+downgrade-items:
+	$(COMPOSE) exec item-service $(ALEMBIC_ITEMS) downgrade $(REV)
+
+downgrade: downgrade-auth downgrade-items
 
 add-service:
 	@test -n "$(name)" || (echo "Usage: make add-service name=my-service" && exit 1)

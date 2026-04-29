@@ -2,7 +2,8 @@
 
 Revision ID: 0001_create_items
 Revises:
-Create Date: 2026-04-28
+Create Date: 2026-04-29
+
 """
 
 import sqlalchemy as sa
@@ -24,12 +25,12 @@ def upgrade() -> None:
             sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
             sa.Column("name", sa.String(length=255), nullable=False),
             sa.Column("category", sa.String(length=100), nullable=False),
-            sa.Column("quantity", sa.Integer(), nullable=False, server_default="0"),
+            sa.Column("quantity", sa.Integer(), nullable=False, server_default=sa.text("0")),
             sa.Column(
                 "created_at",
                 sa.DateTime(timezone=True),
                 nullable=False,
-                server_default=sa.func.now(),
+                server_default=sa.text("CURRENT_TIMESTAMP"),
             ),
         )
 

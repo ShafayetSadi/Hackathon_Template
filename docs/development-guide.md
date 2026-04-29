@@ -25,7 +25,7 @@ uv sync
 3. Start the stack.
 
 ```bash
-docker compose -f docker-compose.dev.yml up --build
+docker compose -f docker-compose.yml up --build
 ```
 
 4. Open the gateway Swagger UI.
@@ -81,7 +81,7 @@ make up
 Stop the containers and remove volumes:
 
 ```bash
-make down
+make down-v
 ```
 
 ## Repository Conventions

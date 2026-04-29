@@ -65,7 +65,7 @@ repo/
 3. Start the development stack:
 
     ```bash
-    docker compose -f docker-compose.dev.yml up --build
+    docker compose -f docker-compose.yml up --build
     ```
 
 4. Open the gateway docs:
@@ -89,7 +89,7 @@ The `typecheck` target runs `ty` separately in `gateway/` and each service direc
 
 ## Environments
 
-- Development: `docker compose -f docker-compose.dev.yml up --build`
+- Development: `docker compose -f docker-compose.yml up --build`
   - Gateway and each service expose `/docs`
   - Internal services are reachable on localhost ports
 - Production: `docker compose -f docker-compose.prod.yml up --build`

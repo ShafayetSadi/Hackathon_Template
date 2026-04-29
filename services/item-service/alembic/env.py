@@ -1,17 +1,24 @@
 from asyncio import run
 
-import app.models.item  # noqa: F401
 from alembic import context
 from app.core.config import get_settings
+from app.models.item import Item
 from sqlalchemy import pool
+from sqlalchemy import MetaData
 from sqlalchemy.ext.asyncio import async_engine_from_config
-
-from shared.app_core.database import Base
 
 config = context.config
 config.set_main_option("sqlalchemy.url", get_settings().database_url)
-target_metadata = Base.metadata
 version_table = "alembic_version_item"
+managed_tables = {"items"}
+target_metadata = MetaData()
+Item.__table__.to_metadata(target_metadata)
+
+
+def include_name(name, type_, parent_names) -> bool:
+    if type_ == "table":
+        return name in managed_tables or name == version_table
+    return True
 
 
 def run_migrations_offline() -> None:
@@ -20,6 +27,7 @@ def run_migrations_offline() -> None:
         target_metadata=target_metadata,
         literal_binds=True,
         compare_type=True,
+        include_name=include_name,
         version_table=version_table,
     )
 
@@ -32,6 +40,7 @@ def do_run_migrations(connection) -> None:
         connection=connection,
         target_metadata=target_metadata,
         compare_type=True,
+        include_name=include_name,
         version_table=version_table,
     )
 
