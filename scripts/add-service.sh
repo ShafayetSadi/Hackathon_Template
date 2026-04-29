@@ -11,6 +11,30 @@ KEBAB="${SERVICE_NAME}-service"
 SNAKE=$(echo "$SERVICE_NAME" | tr '-' '_')
 DIR="services/${KEBAB}"
 PKG="${DIR}/${SNAKE}_service"
+CLASS_BASE=$(printf '%s\n' "$SERVICE_NAME" | awk -F '[-_]' '
+{
+  out = ""
+  for (i = 1; i <= NF; i++) {
+    if ($i == "") {
+      continue
+    }
+    part = tolower($i)
+    out = out toupper(substr(part, 1, 1)) substr(part, 2)
+  }
+  print out
+}')
+DISPLAY_NAME=$(printf '%s\n' "$SERVICE_NAME" | awk -F '[-_]' '
+{
+  for (i = 1; i <= NF; i++) {
+    if ($i == "") {
+      continue
+    }
+    part = tolower($i)
+    $i = toupper(substr(part, 1, 1)) substr(part, 2)
+  }
+  OFS = " "
+  print $0
+}')
 
 if [ -d "$DIR" ]; then
   echo "ERROR: $DIR already exists." >&2
@@ -37,14 +61,14 @@ from functools import lru_cache
 from shared.app_core.config import CommonSettings
 
 
-class $(echo "$SNAKE" | sed 's/.*/\u&/')ServiceSettings(CommonSettings):
+class ${CLASS_BASE}ServiceSettings(CommonSettings):
     service_name: str = "${SNAKE}-service"
     service_port: int = 8000
 
 
 @lru_cache
-def get_settings() -> $(echo "$SNAKE" | sed 's/.*/\u&/')ServiceSettings:
-    return $(echo "$SNAKE" | sed 's/.*/\u&/')ServiceSettings()
+def get_settings() -> ${CLASS_BASE}ServiceSettings:
+    return ${CLASS_BASE}ServiceSettings()
 PYEOF
 
 # ── schemas/base.py ────────────────────────────────────────────────────────────
@@ -95,7 +119,7 @@ configure_logging(settings.log_level)
 logger = get_logger(settings.service_name)
 
 app = FastAPI(
-    title="${SERVICE_NAME^} Service",
+    title="${DISPLAY_NAME} Service",
     version="0.1.0",
     docs_url="/docs" if settings.service_docs_enabled else None,
     redoc_url="/redoc" if settings.service_docs_enabled else None,
@@ -148,13 +172,13 @@ CMD ["uvicorn", "${SNAKE}_service.main:app", "--host", "0.0.0.0", "--port", "800
 DEOF
 
 # ── start script ───────────────────────────────────────────────────────────────
-cat > "scripts/start-${KEBAB}.sh" <<SEOF
+cat > "scripts/start-${SERVICE_NAME}.sh" <<SEOF
 #!/bin/sh
 set -e
 cd /app/services/${KEBAB}
 exec uvicorn ${SNAKE}_service.main:app --host 0.0.0.0 --port 8000
 SEOF
-chmod +x "scripts/start-${KEBAB}.sh"
+chmod +x "scripts/start-${SERVICE_NAME}.sh"
 
 echo ""
 echo "✓ Created ${DIR}/"
