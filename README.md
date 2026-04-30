@@ -168,7 +168,8 @@ curl -X POST http://localhost:8000/ai/chat \
 - DB indexes are included on high-signal lookup fields.
 - Structured JSON logging is enabled via `structlog`.
 - Prometheus metrics are exposed on `/metrics` for the gateway and each internal service.
-- Grafana is pre-provisioned with a hackathon dashboard covering request rate, p95 latency, error rate, service health, and container CPU/memory.
+- Prometheus self-scrapes, loads baseline alert rules, and exposes alert state at `/alerts`.
+- Grafana is pre-provisioned with a hackathon dashboard covering request rate, p95 latency, route hot spots, in-flight requests, service health, active alerts, and container CPU/memory.
 - Gateway forwarding uses a small `httpx` proxy layer so routes stay explicit and easy to extend.
 - Alembic is present for real schema evolution, but startup bootstrap keeps the first demo fast.
 - `uv.lock` gives a single reproducible dependency set across local dev and Docker builds.
@@ -186,14 +187,20 @@ Then:
 - Generate traffic through `http://localhost:8000/docs`
 - Inspect raw metrics at `http://localhost:8000/metrics`
 - Check scrape targets in Prometheus at `http://localhost:9090/targets`
+- Check loaded alert rules in Prometheus at `http://localhost:9090/alerts`
 - Open Grafana at `http://localhost:3000` with `${GRAFANA_ADMIN_USER:-admin}` / `${GRAFANA_ADMIN_PASSWORD:-admin}`
+- Run `make monitoring-smoke` after the stack is up to verify the observability path end to end
 
 The provisioned `Hackspark Overview` dashboard shows:
 
 - request throughput by service
 - p95 request latency
+- route-level p95 latency
 - 4xx/5xx error rate
+- route-level error rate
+- in-flight requests
 - service `up` status
+- Prometheus health and active alerts
 - container CPU and memory from cAdvisor
 
 ## What Teams Usually Change First

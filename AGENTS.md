@@ -33,6 +33,7 @@ The default compose file is `docker-compose.yml`. On this checkout, Postgres is 
 - Run type checks: `make typecheck`
 - Run tests: `make test`
 - Run the full local gate: `make check`
+- Run the monitoring smoke check against a live Compose stack: `make monitoring-smoke`
 - Run one test: `uv run pytest tests/path/to_test.py::test_name`
 - Apply auth migrations: `make migrate-auth`
 - Apply item migrations: `make migrate-items`
@@ -106,6 +107,7 @@ Important shared modules:
 - `shared/app_core/security.py`: password hashing and verification, JWT creation and decoding
 - `shared/app_core/http.py`: request logging middleware with `X-Request-ID`
 - `shared/app_core/logging.py`: structlog configuration
+- `monitoring/prometheus/rules/hackspark-alerts.yml`: baseline recording and alert rules
 - `shared/app_core/database.py`: async SQLAlchemy engine/session helpers
 - `shared/app_core/config.py`: common settings base class
 
@@ -119,6 +121,7 @@ Password hashing already uses `argon2` via `argon2-cffi`. Do not reintroduce `pa
   - upstream unavailable -> `502`
   - upstream `5xx` -> `502`
 - Preserve `X-Request-ID` propagation and structured request logging.
+- Keep framework logs JSON-formatted and avoid reintroducing ad hoc `print(...)` debug output in service startup or metrics code.
 
 ### AI service status
 
@@ -148,6 +151,7 @@ If you replace the LLM path, do it behind the existing service boundary rather t
 - To skip slow integration coverage, run: `uv run pytest -m 'not integration'`
 - The test harness in `tests/conftest.py` isolates environments, rewrites `sys.path`, and clears module state so repeated package names do not collide across services.
 - When changing gateway proxying, auth flow, service contracts, or request logging, add or update tests in `tests/integration/` or the relevant `tests/unit/` module.
+- When changing monitoring assets, also update the config-coverage tests for Prometheus rules/dashboard expectations and rerun `make monitoring-smoke` if the Compose stack is up.
 
 For most code changes:
 

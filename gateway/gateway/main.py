@@ -30,13 +30,14 @@ app = FastAPI(
     openapi_url="/openapi.json" if settings.gateway_docs_enabled else None,
 )
 app.state.logger = logger
-print(f"DEBUG: App created, PUBLIC_PATH_PREFIXES={PUBLIC_PATH_PREFIXES}", flush=True)
 
 
 @app.middleware("http")
 async def jwt_validation_middleware(request: Request, call_next):
     path = request.url.path
-    is_public = any(path == prefix or path.startswith(f"{prefix}/") for prefix in PUBLIC_PATH_PREFIXES)
+    is_public = any(
+        path == prefix or path.startswith(f"{prefix}/") for prefix in PUBLIC_PATH_PREFIXES
+    )
     logger.debug("jwt_check", path=path, is_public=is_public)
     if is_public:
         return await call_next(request)

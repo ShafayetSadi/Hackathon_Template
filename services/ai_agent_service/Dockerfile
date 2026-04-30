@@ -20,4 +20,4 @@ COPY shared ./shared
 COPY services/ai_agent_service ./services/ai_agent_service
 
 WORKDIR /app/services/ai_agent_service
-CMD ["uvicorn", "ai_agent_service.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "ai_agent_service.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

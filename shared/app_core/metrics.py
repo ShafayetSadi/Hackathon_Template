@@ -60,7 +60,6 @@ def install_metrics(app: FastAPI, service_name: str) -> None:
 
     @app.get("/metrics", include_in_schema=False)
     async def metrics_endpoint() -> Response:
-        print("DEBUG: metrics_endpoint called!", flush=True)
         return Response(
             content=generate_latest(metrics.registry),
             media_type=CONTENT_TYPE_LATEST,

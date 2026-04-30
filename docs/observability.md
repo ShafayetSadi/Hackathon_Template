@@ -27,6 +27,8 @@ The goal is pragmatic hackathon visibility:
 
 Structured logging is configured in `shared/app_core/logging.py` using `structlog` with JSON output to stdout.
 
+The current setup also normalizes stdlib and Uvicorn logs through the same JSON formatter and disables Uvicorn access logs in the service entrypoints so request logging is not duplicated.
+
 Request logging is installed by `shared/app_core/http.py` in:
 
 - `gateway/gateway/main.py`
@@ -47,14 +49,18 @@ Common fields in request logs:
 - `request_id`
 - `method`
 - `path`
-- `query`
+- `has_query_params`
+- `query_keys`
 - `client_host`
 - `status_code` on completion
 - `duration_ms`
 - `timestamp`
 - `level`
+- `logger`
 
 `request_failed` is emitted for unhandled exceptions and includes the request metadata plus the exception stack trace from `logger.exception(...)`.
+
+The middleware intentionally logs only query parameter names, not raw query values, to avoid leaking tokens or other sensitive data into the default log stream.
 
 ### Request correlation
 
@@ -150,11 +156,18 @@ Important behavior:
 
 Prometheus is configured in `monitoring/prometheus/prometheus.yml` to scrape:
 
+- `prometheus:9090/metrics`
 - `api-gateway:8000/metrics`
 - `auth-service:8000/metrics`
 - `item-service:8000/metrics`
 - `ai-agent-service:8000/metrics`
 - `cadvisor:8080/metrics`
+
+Prometheus also loads baseline rules from `monitoring/prometheus/rules/hackspark-alerts.yml`, including:
+
+- recording rules for service request rate and 5xx rate
+- `HacksparkTargetDown`
+- `HacksparkHigh5xxRate`
 
 ### Dashboarding
 
@@ -164,8 +177,13 @@ The dashboard includes:
 
 - request rate by service
 - p95 latency by service
+- route-level p95 latency
 - 4xx and 5xx error rate
-- Prometheus `up` status for services and cAdvisor
+- route-level error rate
+- in-flight requests by service
+- Prometheus `up` status for services, Prometheus, and cAdvisor
+- active alert count
+- Prometheus health
 - container CPU usage
 - container memory usage
 
@@ -194,6 +212,7 @@ Useful URLs:
 - gateway metrics: `http://localhost:8000/metrics`
 - Prometheus: `http://localhost:9090`
 - Prometheus targets: `http://localhost:9090/targets`
+- Prometheus alerts: `http://localhost:9090/alerts`
 - Grafana: `http://localhost:3000`
 
 Default Grafana credentials:
@@ -216,7 +235,8 @@ For a judging/demo pass:
    - `POST /ai/chat`
 4. Show the dashboard panels changing in real time.
 5. Trigger one intentional error, such as calling a protected route without a bearer token, and show the error-rate panel move.
-6. Show one `X-Request-ID` in the logs to connect the UI request with backend telemetry.
+6. Open the Prometheus alerts page and show that baseline alert rules are loaded even if none are firing.
+7. Show one `X-Request-ID` in the logs to connect the UI request with backend telemetry.
 
 ## Operational notes
 
@@ -233,13 +253,31 @@ When observability code changes, run:
 make typecheck
 make test
 make check
+make monitoring-smoke
 docker compose -f docker-compose.yml config
 docker compose -f docker-compose.prod.yml config
 ```
 
-Metrics-specific tests currently live in:
+Observability-focused tests currently live in:
 
 - `tests/unit/test_metrics.py`
+- `tests/unit/test_observability.py`
+- `tests/unit/test_monitoring_assets.py`
+
+## Quick PromQL
+
+Useful queries when debugging:
+
+```promql
+up
+sum by(service) (rate(hackspark_http_requests_total[5m]))
+sum by(service, status_code) (rate(hackspark_http_requests_total{status_code=~"4..|5.."}[5m]))
+histogram_quantile(0.95, sum by(service, le) (rate(hackspark_http_request_duration_seconds_bucket[5m])))
+sum by(path_template) (rate(hackspark_http_requests_total[5m]))
+sum by(container_label_com_docker_compose_service) (container_memory_working_set_bytes{container_label_com_docker_compose_service!=""})
+sum by(container_label_com_docker_compose_service) (rate(container_cpu_usage_seconds_total{container_label_com_docker_compose_service!=""}[1m]))
+count(ALERTS{alertstate="firing"})
+```
 
 ## Future extensions
 
@@ -247,5 +285,4 @@ Reasonable next steps after the hackathon:
 
 - propagate `X-Request-ID` explicitly from gateway to downstream service calls
 - add business-level metrics beyond HTTP transport metrics
-- add alerting rules in Prometheus or Grafana
 - add tracing with OpenTelemetry if the stack grows beyond simple demo needs
