@@ -5,6 +5,7 @@ from gateway.api.routes import router
 from gateway.core.config import get_settings
 from shared.app_core.http import install_request_logging
 from shared.app_core.logging import configure_logging, get_logger
+from shared.app_core.metrics import install_metrics
 from shared.app_core.security import decode_token
 
 settings = get_settings()
@@ -16,6 +17,7 @@ PUBLIC_PATH_PREFIXES = {
     "/auth/login",
     "/auth/register",
     "/docs",
+    "/metrics",
     "/openapi.json",
     "/redoc",
 }
@@ -28,13 +30,15 @@ app = FastAPI(
     openapi_url="/openapi.json" if settings.gateway_docs_enabled else None,
 )
 app.state.logger = logger
-install_request_logging(app, logger)
+print(f"DEBUG: App created, PUBLIC_PATH_PREFIXES={PUBLIC_PATH_PREFIXES}", flush=True)
 
 
 @app.middleware("http")
 async def jwt_validation_middleware(request: Request, call_next):
     path = request.url.path
-    if any(path == prefix or path.startswith(f"{prefix}/") for prefix in PUBLIC_PATH_PREFIXES):
+    is_public = any(path == prefix or path.startswith(f"{prefix}/") for prefix in PUBLIC_PATH_PREFIXES)
+    logger.debug("jwt_check", path=path, is_public=is_public)
+    if is_public:
         return await call_next(request)
 
     auth_header = request.headers.get("Authorization", "")
@@ -51,5 +55,7 @@ async def jwt_validation_middleware(request: Request, call_next):
     return await call_next(request)
 
 
+install_metrics(app, settings.service_name)
+install_request_logging(app, logger)
 app.include_router(router)
 logger.info("gateway_ready", registry=settings.service_registry)

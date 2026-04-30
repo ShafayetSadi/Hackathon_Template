@@ -56,6 +56,8 @@ All services now emit structured JSON request logs. Each request gets:
 
 The logging middleware also adds `X-Request-ID` to successful responses so request traces can be correlated across logs and clients.
 
+For the full logging and monitoring setup, including Prometheus, Grafana, cAdvisor, and demo workflow, see [observability.md](./observability.md).
+
 ## Environment Variables
 
 Primary variables from `.env`:
@@ -223,6 +225,23 @@ Check:
 - PostgreSQL health status
 - database credentials in `.env`
 - whether the container can reach `postgres`
+
+## Monitoring stack
+
+The dev and prod Compose files include:
+
+- Prometheus on `http://localhost:9090`
+- Grafana on `http://localhost:3000`
+- cAdvisor scraped internally by Prometheus
+
+App metrics are exposed at:
+
+- gateway: `http://localhost:8000/metrics`
+- auth service: `http://auth-service:8000/metrics` on the Compose network
+- item service: `http://item-service:8000/metrics` on the Compose network
+- AI service: `http://ai-agent-service:8000/metrics` on the Compose network
+
+The default Grafana dashboard is `Hackspark Overview`. It is provisioned from the repo and should appear automatically on startup.
 
 ### Type checking shows unresolved `app.*` imports
 

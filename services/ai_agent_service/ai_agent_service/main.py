@@ -4,6 +4,7 @@ from ai_agent_service.api.routes import router
 from ai_agent_service.core.config import get_settings
 from shared.app_core.http import install_request_logging
 from shared.app_core.logging import configure_logging, get_logger
+from shared.app_core.metrics import install_metrics
 
 settings = get_settings()
 configure_logging(settings.log_level)
@@ -17,6 +18,7 @@ app = FastAPI(
     openapi_url="/openapi.json" if settings.service_docs_enabled else None,
 )
 app.state.logger = logger
+install_metrics(app, settings.service_name)
 install_request_logging(app, logger)
 app.include_router(router)
 

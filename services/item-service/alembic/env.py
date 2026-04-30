@@ -3,8 +3,7 @@ from asyncio import run
 from alembic import context
 from app.core.config import get_settings
 from app.models.item import Item
-from sqlalchemy import pool
-from sqlalchemy import MetaData
+from sqlalchemy import MetaData, pool
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 config = context.config

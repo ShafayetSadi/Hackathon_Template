@@ -74,6 +74,14 @@ repo/
     http://localhost:8000/docs
     ```
 
+5. Open the monitoring stack:
+
+    ```text
+    Gateway metrics: http://localhost:8000/metrics
+    Prometheus:      http://localhost:9090
+    Grafana:         http://localhost:3000
+    ```
+
 ## Developer Commands
 
 ```bash
@@ -159,9 +167,34 @@ curl -X POST http://localhost:8000/ai/chat \
 - Count and page queries are separated to keep list endpoints predictable.
 - DB indexes are included on high-signal lookup fields.
 - Structured JSON logging is enabled via `structlog`.
+- Prometheus metrics are exposed on `/metrics` for the gateway and each internal service.
+- Grafana is pre-provisioned with a hackathon dashboard covering request rate, p95 latency, error rate, service health, and container CPU/memory.
 - Gateway forwarding uses a small `httpx` proxy layer so routes stay explicit and easy to extend.
 - Alembic is present for real schema evolution, but startup bootstrap keeps the first demo fast.
 - `uv.lock` gives a single reproducible dependency set across local dev and Docker builds.
+
+## Monitoring Demo
+
+Bring the full stack up with:
+
+```bash
+docker compose -f docker-compose.yml up --build
+```
+
+Then:
+
+- Generate traffic through `http://localhost:8000/docs`
+- Inspect raw metrics at `http://localhost:8000/metrics`
+- Check scrape targets in Prometheus at `http://localhost:9090/targets`
+- Open Grafana at `http://localhost:3000` with `${GRAFANA_ADMIN_USER:-admin}` / `${GRAFANA_ADMIN_PASSWORD:-admin}`
+
+The provisioned `Hackspark Overview` dashboard shows:
+
+- request throughput by service
+- p95 request latency
+- 4xx/5xx error rate
+- service `up` status
+- container CPU and memory from cAdvisor
 
 ## What Teams Usually Change First
 

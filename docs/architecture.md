@@ -43,6 +43,7 @@ ai-agent-service -> in-memory knowledge base
 - database engine and session helpers
 - structured logging setup
 - shared HTTP request logging middleware
+- shared Prometheus metrics middleware and exporter
 - password hashing and JWT helpers
 
 This keeps repetitive plumbing consistent without coupling service internals.

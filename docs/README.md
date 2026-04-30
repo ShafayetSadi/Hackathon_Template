@@ -9,6 +9,7 @@ This folder is the operational documentation set for the `hackspark` microservic
 - [api-documentation.md](./api-documentation.md): API surface for the gateway and each backend service, with request and response examples.
 - [git-workflow.md](./git-workflow.md): lightweight branch, review, and commit workflow suitable for a short team sprint.
 - [operations.md](./operations.md): dev/prod Docker runtime notes, environment variables, migrations, health checks, and troubleshooting.
+- [observability.md](./observability.md): structured logging, request correlation, Prometheus metrics, Grafana dashboards, and demo workflow.
 
 ## Recommended Reading Order
 
@@ -17,6 +18,7 @@ This folder is the operational documentation set for the `hackspark` microservic
 3. Use [api-documentation.md](./api-documentation.md) while building features or integrating a frontend.
 4. Use [git-workflow.md](./git-workflow.md) when the team starts parallel work.
 5. Keep [operations.md](./operations.md) nearby while running or debugging Docker.
+6. Use [observability.md](./observability.md) when demoing, debugging, or extending logging and monitoring.
 
 ## Documentation Standards
 

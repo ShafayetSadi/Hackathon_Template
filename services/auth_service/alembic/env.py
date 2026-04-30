@@ -3,8 +3,7 @@ from asyncio import run
 from alembic import context
 from auth_service.core.config import get_settings
 from auth_service.models.user import User
-from sqlalchemy import pool
-from sqlalchemy import MetaData
+from sqlalchemy import MetaData, pool
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 config = context.config
