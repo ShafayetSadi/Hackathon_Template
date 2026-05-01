@@ -189,7 +189,7 @@ If the compose stack is running, gateway docs should be at `http://localhost:800
 - `JWT_SECRET` is required and must match across gateway and downstream services.
 - `DATABASE_BACKEND=postgresql` is the default runtime path.
 - For local non-Docker tests, SQLite is supported via `DATABASE_BACKEND=sqlite` and `SQLITE_PATH`.
-- In `docker-compose.prod.yml`, only the gateway is publicly exposed for application traffic; Prometheus (`:9090`) and Grafana (`:3000`) are also published for observability.
+- In `docker-compose.prod.yml`, the frontend (`:3001`) and gateway (`:8000`) are publicly exposed for application traffic; Prometheus (`:9090`) and Grafana (`:3000`) are also published for observability.
 - `docker-compose.prod.yml` currently includes privileged cAdvisor host mounts (including Docker socket access); treat it as an observability-oriented deployment, not a hardened production baseline.
 - Do not commit secrets or hardcode provider credentials.
 

@@ -14,6 +14,10 @@ repo/
 │   ├── app/
 │   ├── Dockerfile
 │   └── ...
+├── frontend/
+│   ├── app/
+│   ├── Dockerfile
+│   └── ...
 ├── services/
 │   ├── ai-agent-service/
 │   │   ├── app/
@@ -39,7 +43,8 @@ repo/
 
 ## Design Notes
 
-- `api-gateway` is the only public entrypoint in production. It validates JWTs before forwarding protected traffic.
+- `frontend` is a Next.js App Router UI container that talks to the backend via server-side `/api/auth/*` handlers.
+- `api-gateway` validates JWTs before forwarding protected traffic to internal services.
 - Services communicate over HTTP only. There is no direct Python import coupling between service business modules.
 - `shared/app_core` contains only generic cross-cutting utilities: config, logging, database factory, and JWT/password helpers.
 - Auth and item services use async SQLAlchemy with Alembic as the single schema source of truth.
@@ -68,13 +73,19 @@ repo/
     docker compose -f docker-compose.yml up --build
     ```
 
-4. Open the gateway docs:
-  
+4. Open the frontend app:
+
+    ```text
+    http://localhost:3001
+    ```
+
+5. Open the gateway docs:
+
     ```text
     http://localhost:8000/docs
     ```
 
-5. Open the monitoring stack:
+6. Open the monitoring stack:
 
     ```text
     Gateway metrics: http://localhost:8000/metrics
@@ -98,10 +109,12 @@ The `typecheck` target runs `ty` separately in `gateway/` and each service direc
 ## Environments
 
 - Development: `docker compose -f docker-compose.yml up --build`
+  - Frontend is published on `http://localhost:${FRONTEND_PORT:-3001}`
   - Gateway and each service expose `/docs`
   - Internal services are reachable on localhost ports
 - Production: `docker compose -f docker-compose.prod.yml up --build`
-  - `api-gateway` is the only application service published
+  - Frontend is published on `http://localhost:${FRONTEND_PORT:-3001}`
+  - `api-gateway` is also published for direct API access/docs
   - Internal app services stay private on the Compose network
   - Prometheus (`:9090`) and Grafana (`:3000`) are also published for observability
   - Unified API docs stay available only at the gateway

@@ -2,10 +2,13 @@ UV_CACHE_DIR ?= /tmp/uv-cache
 COMPOSE ?= docker compose -f docker-compose.yml
 REV ?= -1
 MSG ?=
+FRONTEND_DIR ?= frontend
+FRONTEND_PORT ?= 3001
+NPM ?= npm
 ALEMBIC_AUTH := alembic -c /app/services/auth_service/alembic.ini
 ALEMBIC_ITEMS := alembic -c /app/services/item-service/alembic.ini
 
-.PHONY: up down down-v logs build ps migrate-auth migrate-items migrate revision-auth revision-items alembic-check-auth alembic-check-items alembic-check downgrade-auth downgrade-items downgrade sync lock format lint typecheck test check add-service monitoring-smoke
+.PHONY: up down down-v logs build ps migrate-auth migrate-items migrate revision-auth revision-items alembic-check-auth alembic-check-items alembic-check downgrade-auth downgrade-items downgrade sync lock format lint typecheck test check add-service monitoring-smoke frontend-install frontend-dev frontend-lint frontend-build frontend-check
 
 up:
 	$(COMPOSE) up
@@ -98,3 +101,17 @@ monitoring-smoke:
 	curl -fsS http://localhost:9090/api/v1/query?query=up >/dev/null
 	curl -fsS http://localhost:3000/api/health >/dev/null
 	$(COMPOSE) exec prometheus wget -qO- "http://localhost:9090/api/v1/query?query=up{job=\"prometheus\"}" >/dev/null
+
+frontend-install:
+	cd $(FRONTEND_DIR) && $(NPM) install
+
+frontend-dev:
+	cd $(FRONTEND_DIR) && $(NPM) run dev -- -p $(FRONTEND_PORT)
+
+frontend-lint:
+	cd $(FRONTEND_DIR) && $(NPM) run lint
+
+frontend-build:
+	cd $(FRONTEND_DIR) && $(NPM) run build
+
+frontend-check: frontend-lint frontend-build
