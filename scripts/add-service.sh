@@ -113,6 +113,7 @@ from ${SNAKE}_service.api.routes import router
 from ${SNAKE}_service.core.config import get_settings
 from shared.app_core.http import install_request_logging
 from shared.app_core.logging import configure_logging, get_logger
+from shared.app_core.metrics import install_metrics
 
 settings = get_settings()
 configure_logging(settings.log_level)
@@ -126,6 +127,7 @@ app = FastAPI(
     openapi_url="/openapi.json" if settings.service_docs_enabled else None,
 )
 app.state.logger = logger
+install_metrics(app, settings.service_name)
 install_request_logging(app, logger)
 app.include_router(router)
 
@@ -168,7 +170,7 @@ COPY shared ./shared
 COPY services/${KEBAB} ./services/${KEBAB}
 
 WORKDIR /app/services/${KEBAB}
-CMD ["uvicorn", "${SNAKE}_service.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "${SNAKE}_service.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
 DEOF
 
 # ── start script ───────────────────────────────────────────────────────────────
@@ -176,7 +178,7 @@ cat > "scripts/start-${SERVICE_NAME}.sh" <<SEOF
 #!/bin/sh
 set -e
 cd /app/services/${KEBAB}
-exec uvicorn ${SNAKE}_service.main:app --host 0.0.0.0 --port 8000
+exec uvicorn ${SNAKE}_service.main:app --host 0.0.0.0 --port 8000 --no-access-log
 SEOF
 chmod +x "scripts/start-${SERVICE_NAME}.sh"
 
@@ -202,3 +204,14 @@ echo "  3. Add proxy routes in gateway/gateway/api/routes.py"
 echo ""
 echo "  4. Add Makefile typecheck step:"
 echo "       uv run --directory services/${KEBAB} ty check ${SNAKE}_service"
+echo ""
+echo "  5. Add Prometheus scrape target in monitoring/prometheus/prometheus.yml:"
+echo "       - job_name: ${KEBAB}"
+echo "         metrics_path: /metrics"
+echo "         static_configs:"
+echo "           - targets: ['${KEBAB}:8000']"
+echo ""
+echo "  6. If this service should run in Compose, update docker-compose.yml and docker-compose.prod.yml"
+echo "     consistently, then run:"
+echo "       make check"
+echo "       make monitoring-smoke"

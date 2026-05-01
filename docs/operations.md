@@ -56,6 +56,10 @@ All services now emit structured JSON request logs. Each request gets:
 
 The logging middleware also adds `X-Request-ID` to successful responses so request traces can be correlated across logs and clients.
 
+Current request logs record query parameter names via `query_keys`, but not raw query values, to reduce accidental leakage of sensitive data.
+
+For the full logging and monitoring setup, including Prometheus, Grafana, cAdvisor, and demo workflow, see [observability.md](./observability.md).
+
 ## Environment Variables
 
 Primary variables from `.env`:
@@ -173,10 +177,11 @@ Run these checks before presenting:
 1. `uv sync`
 2. `make check`
 3. `docker compose -f docker-compose.yml up --build`
-4. Verify `http://localhost:8000/docs`
-5. Register a user
-6. Create an item
-7. Call the AI chat endpoint
+4. `make monitoring-smoke`
+5. Verify `http://localhost:8000/docs`
+6. Register a user
+7. Create an item
+8. Call the AI chat endpoint
 
 ## Common Issues
 
@@ -223,6 +228,37 @@ Check:
 - PostgreSQL health status
 - database credentials in `.env`
 - whether the container can reach `postgres`
+
+## Monitoring stack
+
+The dev and prod Compose files include:
+
+- Prometheus on `http://localhost:9090`
+- Grafana on `http://localhost:3000`
+- cAdvisor scraped internally by Prometheus
+- baseline Prometheus alert rules loaded from `monitoring/prometheus/rules/hackspark-alerts.yml`
+
+Security note:
+
+- In `docker-compose.prod.yml`, `cadvisor` requires elevated host access (`privileged: true`, Docker socket, and host mounts).
+- Keep this as an intentional observability tradeoff for trusted environments; do not treat it as a hardened production baseline without additional controls.
+
+App metrics are exposed at:
+
+- gateway: `http://localhost:8000/metrics`
+- auth service: `http://auth-service:8000/metrics` on the Compose network
+- item service: `http://item-service:8000/metrics` on the Compose network
+- AI service: `http://ai-agent-service:8000/metrics` on the Compose network
+- Prometheus itself: `http://localhost:9090/metrics`
+
+Metrics endpoint controls:
+
+- `METRICS_ENABLED=false` disables `/metrics` on app services
+- `METRICS_TOKEN=<token>` protects `/metrics` and requires Prometheus scrape configs to send the same token
+
+If `METRICS_TOKEN` is set but scrape configs are not updated, Prometheus will receive `401` responses for app targets.
+
+The default Grafana dashboard is `Hackspark Overview`. It is provisioned from the repo and should appear automatically on startup. It now includes route-level latency/error panels, in-flight requests, Prometheus health, and active alert count in addition to the original service and container views.
 
 ### Type checking shows unresolved `app.*` imports
 

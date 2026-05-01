@@ -43,6 +43,7 @@ ai-agent-service -> in-memory knowledge base
 - database engine and session helpers
 - structured logging setup
 - shared HTTP request logging middleware
+- shared Prometheus metrics middleware and exporter
 - password hashing and JWT helpers
 
 This keeps repetitive plumbing consistent without coupling service internals.
@@ -201,7 +202,7 @@ Current schema ownership:
 
 - one Dockerfile per service
 - `docker-compose.yml` for debug-friendly local work
-- `docker-compose.prod.yml` for gateway-only exposure
+- `docker-compose.prod.yml` for production-like app exposure (gateway public; internal app services private) plus bundled monitoring endpoints
 - health checks for every container
 - service-to-service traffic over the Compose network
 
@@ -217,4 +218,5 @@ Current schema ownership:
 - The gateway performs token validation locally instead of delegating each check to the auth service. This reduces request hops and keeps the public edge simple, but requires secret consistency across services.
 - The two persisted services share one PostgreSQL instance. That is acceptable for a hackathon baseline, but stricter isolation may be preferable later.
 - The AI service is not a full RAG system. It is designed for predictable hackathon demos and simple future replacement.
-- Dev mode deliberately exposes internal service ports and docs for debugging; prod mode removes those host-level entrypoints.
+- Dev mode deliberately exposes internal service ports and docs for debugging; prod mode removes internal app-service host entrypoints, but still publishes gateway, Prometheus, and Grafana for observability.
+- `docker-compose.prod.yml` includes privileged cAdvisor host mounts as an observability tradeoff and is not a hardened production blueprint by itself.

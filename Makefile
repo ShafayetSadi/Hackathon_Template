@@ -5,7 +5,7 @@ MSG ?=
 ALEMBIC_AUTH := alembic -c /app/services/auth_service/alembic.ini
 ALEMBIC_ITEMS := alembic -c /app/services/item-service/alembic.ini
 
-.PHONY: up down down-v logs build ps migrate-auth migrate-items migrate revision-auth revision-items alembic-check-auth alembic-check-items alembic-check downgrade-auth downgrade-items downgrade sync lock format lint typecheck test check add-service
+.PHONY: up down down-v logs build ps migrate-auth migrate-items migrate revision-auth revision-items alembic-check-auth alembic-check-items alembic-check downgrade-auth downgrade-items downgrade sync lock format lint typecheck test check add-service monitoring-smoke
 
 up:
 	$(COMPOSE) up
@@ -91,3 +91,10 @@ check:
 	UV_CACHE_DIR=$(UV_CACHE_DIR) uv run ruff check .
 	$(MAKE) typecheck
 	$(MAKE) test
+
+monitoring-smoke:
+	curl -fsS http://localhost:8000/metrics >/dev/null
+	curl -fsS http://localhost:9090/-/healthy >/dev/null
+	curl -fsS http://localhost:9090/api/v1/query?query=up >/dev/null
+	curl -fsS http://localhost:3000/api/health >/dev/null
+	$(COMPOSE) exec prometheus wget -qO- "http://localhost:9090/api/v1/query?query=up{job=\"prometheus\"}" >/dev/null

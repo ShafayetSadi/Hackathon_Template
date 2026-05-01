@@ -74,6 +74,14 @@ repo/
     http://localhost:8000/docs
     ```
 
+5. Open the monitoring stack:
+
+    ```text
+    Gateway metrics: http://localhost:8000/metrics
+    Prometheus:      http://localhost:9090
+    Grafana:         http://localhost:3000
+    ```
+
 ## Developer Commands
 
 ```bash
@@ -93,9 +101,11 @@ The `typecheck` target runs `ty` separately in `gateway/` and each service direc
   - Gateway and each service expose `/docs`
   - Internal services are reachable on localhost ports
 - Production: `docker compose -f docker-compose.prod.yml up --build`
-  - Only `api-gateway` is published
-  - Internal services stay private on the Compose network
+  - `api-gateway` is the only application service published
+  - Internal app services stay private on the Compose network
+  - Prometheus (`:9090`) and Grafana (`:3000`) are also published for observability
   - Unified API docs stay available only at the gateway
+  - `cadvisor` runs with elevated host access for container metrics; treat this compose profile as demo/ops-oriented, not a hardened production baseline
 
 ## Example Flow
 
@@ -159,9 +169,41 @@ curl -X POST http://localhost:8000/ai/chat \
 - Count and page queries are separated to keep list endpoints predictable.
 - DB indexes are included on high-signal lookup fields.
 - Structured JSON logging is enabled via `structlog`.
+- Prometheus metrics are exposed on `/metrics` for the gateway and each internal service.
+- Prometheus self-scrapes, loads baseline alert rules, and exposes alert state at `/alerts`.
+- Grafana is pre-provisioned with a hackathon dashboard covering request rate, p95 latency, route hot spots, in-flight requests, service health, active alerts, and container CPU/memory.
 - Gateway forwarding uses a small `httpx` proxy layer so routes stay explicit and easy to extend.
 - Alembic is present for real schema evolution, but startup bootstrap keeps the first demo fast.
 - `uv.lock` gives a single reproducible dependency set across local dev and Docker builds.
+
+## Monitoring Demo
+
+Bring the full stack up with:
+
+```bash
+docker compose -f docker-compose.yml up --build
+```
+
+Then:
+
+- Generate traffic through `http://localhost:8000/docs`
+- Inspect raw metrics at `http://localhost:8000/metrics`
+- Check scrape targets in Prometheus at `http://localhost:9090/targets`
+- Check loaded alert rules in Prometheus at `http://localhost:9090/alerts`
+- Open Grafana at `http://localhost:3000` with `${GRAFANA_ADMIN_USER:-admin}` / `${GRAFANA_ADMIN_PASSWORD:-admin}`
+- Run `make monitoring-smoke` after the stack is up to verify the observability path end to end
+
+The provisioned `Hackspark Overview` dashboard shows:
+
+- request throughput by service
+- p95 request latency
+- route-level p95 latency
+- 4xx/5xx error rate
+- route-level error rate
+- in-flight requests
+- service `up` status
+- Prometheus health and active alerts
+- container CPU and memory from cAdvisor
 
 ## What Teams Usually Change First
 

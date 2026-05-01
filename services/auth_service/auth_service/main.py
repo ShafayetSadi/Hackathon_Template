@@ -9,6 +9,7 @@ from auth_service.db.session import engine
 from shared.app_core.database import validate_required_schema
 from shared.app_core.http import install_request_logging
 from shared.app_core.logging import configure_logging, get_logger
+from shared.app_core.metrics import install_metrics
 from shared.app_core.security import decode_token
 
 settings = get_settings()
@@ -38,7 +39,6 @@ app = FastAPI(
     openapi_url="/openapi.json" if settings.service_docs_enabled else None,
 )
 app.state.logger = logger
-install_request_logging(app, logger)
 
 
 @app.middleware("http")
@@ -56,4 +56,11 @@ async def auth_context_middleware(request: Request, call_next):
     return await call_next(request)
 
 
+install_metrics(
+    app,
+    settings.service_name,
+    enabled=settings.metrics_enabled,
+    token=settings.metrics_token,
+)
+install_request_logging(app, logger)
 app.include_router(router)

@@ -188,6 +188,7 @@ def auth_runtime(auth_env):
             "api_dependencies": "auth_service.api.dependencies",
             "api_routes": "auth_service.api.routes",
             "core_config": "auth_service.core.config",
+            "main": "auth_service.main",
             "schemas": "auth_service.schemas.auth",
         },
     )
@@ -204,6 +205,7 @@ def item_runtime(item_env):
         {
             "api_routes": "app.api.routes",
             "core_config": "app.core.config",
+            "main": "app.main",
             "schemas": "app.schemas.item",
         },
     )
@@ -219,6 +221,7 @@ def ai_runtime(ai_env):
         {
             "api_routes": "ai_agent_service.api.routes",
             "core_config": "ai_agent_service.core.config",
+            "main": "ai_agent_service.main",
             "schemas": "ai_agent_service.schemas.chat",
         },
     )
