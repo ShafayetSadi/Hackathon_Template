@@ -52,12 +52,11 @@ def configure_logging(level: str = "INFO") -> None:
                     "stream": "ext://sys.stdout",
                 }
             },
+            "root": {
+                "handlers": ["default"],
+                "level": log_level,
+            },
             "loggers": {
-                "": {
-                    "handlers": ["default"],
-                    "level": log_level,
-                    "propagate": False,
-                },
                 "uvicorn": {
                     "handlers": ["default"],
                     "level": log_level,

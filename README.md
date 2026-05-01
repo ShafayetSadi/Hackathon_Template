@@ -101,9 +101,11 @@ The `typecheck` target runs `ty` separately in `gateway/` and each service direc
   - Gateway and each service expose `/docs`
   - Internal services are reachable on localhost ports
 - Production: `docker compose -f docker-compose.prod.yml up --build`
-  - Only `api-gateway` is published
-  - Internal services stay private on the Compose network
+  - `api-gateway` is the only application service published
+  - Internal app services stay private on the Compose network
+  - Prometheus (`:9090`) and Grafana (`:3000`) are also published for observability
   - Unified API docs stay available only at the gateway
+  - `cadvisor` runs with elevated host access for container metrics; treat this compose profile as demo/ops-oriented, not a hardened production baseline
 
 ## Example Flow
 

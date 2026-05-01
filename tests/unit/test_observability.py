@@ -96,11 +96,15 @@ def test_configure_logging_formats_structlog_and_stdlib_as_json(capsys):
     configure_logging("INFO")
 
     logging.getLogger("uvicorn.error").info("booting")
+    logging.getLogger("stdlib-service").info("stdlib_event")
     get_logger("test-service").info("structured_event", ok=True)
 
     lines = [json.loads(line) for line in capsys.readouterr().out.strip().splitlines()]
 
     assert any(line["event"] == "booting" and line["logger"] == "uvicorn.error" for line in lines)
+    assert any(
+        line["event"] == "stdlib_event" and line["logger"] == "stdlib-service" for line in lines
+    )
     assert any(
         line["event"] == "structured_event"
         and line["logger"] == "test-service"

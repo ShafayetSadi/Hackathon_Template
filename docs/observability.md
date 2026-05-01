@@ -129,6 +129,25 @@ Each app exposes:
 
 The gateway exposes `/metrics` publicly without JWT auth. Internal services also expose `/metrics`, but they are intended to be scraped over the Compose network rather than called directly from outside.
 
+Metrics can be controlled with environment settings:
+
+- `METRICS_ENABLED=true|false` to enable/disable endpoint registration
+- `METRICS_TOKEN=<token>` to require a token on `/metrics`
+
+If `METRICS_TOKEN` is set, Prometheus scrape jobs must send the same token (for example via `authorization` or `http_headers` in `monitoring/prometheus/prometheus.yml`), otherwise scrapes will return `401` and targets will show as down.
+
+Example Prometheus job when `METRICS_TOKEN` is enabled:
+
+```yaml
+- job_name: api-gateway
+  metrics_path: /metrics
+  authorization:
+    type: Bearer
+    credentials: ${METRICS_TOKEN}
+  static_configs:
+    - targets: ["api-gateway:8000"]
+```
+
 Metrics use a per-process Prometheus registry so tests and multi-app imports do not collide inside one Python process.
 
 ### Exported application metrics
@@ -241,7 +260,8 @@ For a judging/demo pass:
 ## Operational notes
 
 - The gateway is the main demo surface. Start there before inspecting internal services directly.
-- cAdvisor depends on Docker host mounts. If the event machine restricts those mounts, the fallback is to keep Prometheus and Grafana running with app metrics only.
+- cAdvisor depends on Docker host mounts. In `docker-compose.prod.yml` it also runs with elevated privileges and Docker socket access; keep this only for trusted environments and revisit before hardened production deployment.
+- If the event machine restricts those mounts, the fallback is to keep Prometheus and Grafana running with app metrics only.
 - The current stack provides logging and metrics, not distributed tracing.
 - `/metrics` is intentionally public on the gateway for demo convenience. If this repo is hardened beyond hackathon use, that exposure should be revisited.
 

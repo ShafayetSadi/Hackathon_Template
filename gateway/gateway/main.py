@@ -56,7 +56,12 @@ async def jwt_validation_middleware(request: Request, call_next):
     return await call_next(request)
 
 
-install_metrics(app, settings.service_name)
+install_metrics(
+    app,
+    settings.service_name,
+    enabled=settings.metrics_enabled,
+    token=settings.metrics_token,
+)
 install_request_logging(app, logger)
 app.include_router(router)
 logger.info("gateway_ready", registry=settings.service_registry)

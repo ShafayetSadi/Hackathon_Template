@@ -6,6 +6,10 @@ rule_files:
   - /etc/prometheus/rules/hackspark-alerts.yml
 
 scrape_configs:
+  # If app services set METRICS_TOKEN, add auth to each protected job, for example:
+  # authorization:
+  #   type: Bearer
+  #   credentials: ${METRICS_TOKEN}
   - job_name: prometheus
     metrics_path: /metrics
     static_configs:

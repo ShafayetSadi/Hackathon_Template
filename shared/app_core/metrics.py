@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from hmac import compare_digest
 from time import perf_counter
 
 from fastapi import FastAPI, Request, Response
@@ -54,12 +55,37 @@ def _resolve_path_template(request: Request) -> str:
     return path_template or request.url.path
 
 
-def install_metrics(app: FastAPI, service_name: str) -> None:
+def _extract_metrics_token(request: Request) -> str | None:
+    auth_header = request.headers.get("Authorization", "")
+    if auth_header.startswith("Bearer "):
+        return auth_header.removeprefix("Bearer ").strip()
+    token_header = request.headers.get("X-Metrics-Token")
+    if token_header:
+        return token_header.strip()
+    return None
+
+
+def install_metrics(
+    app: FastAPI,
+    service_name: str,
+    *,
+    enabled: bool = True,
+    token: str | None = None,
+) -> None:
+    if not enabled:
+        return
+
     metrics = _build_metrics_state()
     app.state.metrics = metrics
+    required_token = token.strip() if token else None
 
     @app.get("/metrics", include_in_schema=False)
-    async def metrics_endpoint() -> Response:
+    async def metrics_endpoint(request: Request) -> Response:
+        if required_token is not None:
+            provided_token = _extract_metrics_token(request)
+            if provided_token is None or not compare_digest(provided_token, required_token):
+                return Response(status_code=401, content="Unauthorized")
+
         return Response(
             content=generate_latest(metrics.registry),
             media_type=CONTENT_TYPE_LATEST,

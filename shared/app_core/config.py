@@ -10,6 +10,8 @@ class CommonSettings(BaseSettings):
     jwt_secret: str = "change-me"
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 120
+    metrics_enabled: bool = True
+    metrics_token: str | None = None
     postgres_user: str = "hackathon"
     postgres_password: str = "hackathon"
     postgres_db: str = "hackathon"

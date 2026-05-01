@@ -37,6 +37,11 @@ app = FastAPI(
     openapi_url="/openapi.json" if settings.service_docs_enabled else None,
 )
 app.state.logger = logger
-install_metrics(app, settings.service_name)
+install_metrics(
+    app,
+    settings.service_name,
+    enabled=settings.metrics_enabled,
+    token=settings.metrics_token,
+)
 install_request_logging(app, logger)
 app.include_router(router)

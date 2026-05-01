@@ -238,6 +238,11 @@ The dev and prod Compose files include:
 - cAdvisor scraped internally by Prometheus
 - baseline Prometheus alert rules loaded from `monitoring/prometheus/rules/hackspark-alerts.yml`
 
+Security note:
+
+- In `docker-compose.prod.yml`, `cadvisor` requires elevated host access (`privileged: true`, Docker socket, and host mounts).
+- Keep this as an intentional observability tradeoff for trusted environments; do not treat it as a hardened production baseline without additional controls.
+
 App metrics are exposed at:
 
 - gateway: `http://localhost:8000/metrics`
@@ -245,6 +250,13 @@ App metrics are exposed at:
 - item service: `http://item-service:8000/metrics` on the Compose network
 - AI service: `http://ai-agent-service:8000/metrics` on the Compose network
 - Prometheus itself: `http://localhost:9090/metrics`
+
+Metrics endpoint controls:
+
+- `METRICS_ENABLED=false` disables `/metrics` on app services
+- `METRICS_TOKEN=<token>` protects `/metrics` and requires Prometheus scrape configs to send the same token
+
+If `METRICS_TOKEN` is set but scrape configs are not updated, Prometheus will receive `401` responses for app targets.
 
 The default Grafana dashboard is `Hackspark Overview`. It is provisioned from the repo and should appear automatically on startup. It now includes route-level latency/error panels, in-flight requests, Prometheus health, and active alert count in addition to the original service and container views.
 
